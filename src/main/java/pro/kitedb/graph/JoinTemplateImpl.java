@@ -22,6 +22,6 @@ public class JoinTemplateImpl implements JoinTemplate {
     public <O, F extends Filter<? super O>> String getJoinTemplate(DataGraph<O, F> subgraph) throws DataException {
         KiteContext context = new KiteContextImpl(this.kiteJdbcTemplate);
         context.put(subgraph);
-        return KiteUtils.merge(templateName, context);
+        return KiteUtils.merge(templateName, context, kiteJdbcTemplate.isNullable());
     }
 }

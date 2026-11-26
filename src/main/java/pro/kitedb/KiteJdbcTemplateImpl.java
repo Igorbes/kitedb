@@ -37,9 +37,15 @@ public class KiteJdbcTemplateImpl implements KiteJdbcTemplate {
     private static final Logger LOG = LoggerFactory.getLogger(KiteJdbcTemplate.class);
 
     private final NamedParameterJdbcTemplate templateJdbcTemplate;
+    private final boolean nullable;
 
     public KiteJdbcTemplateImpl(DataSource dataSource) {
+        this(dataSource, true);
+    }
+
+    public KiteJdbcTemplateImpl(DataSource dataSource, boolean nullable) {
         this.templateJdbcTemplate = new KiteNamedParameterJdbcTemplate(dataSource);
+        this.nullable = nullable;
     }
 
     public void init() {
@@ -67,7 +73,7 @@ public class KiteJdbcTemplateImpl implements KiteJdbcTemplate {
         context.put("_select", true);
 
         Class<? super T> objectClass = objectGraph.getObjectClass();
-        String sql = KiteUtils.merge(templateName, context);
+        String sql = merge(templateName, context);
         LOG.debug("SQL: " + sql);
         List<T> result = templateJdbcTemplate.query(sql, context.collectPreparedParams(), new ResultSetExtractorImpl<T>(jdbcMapperFactory.newMapper((Type) objectClass)));
         T[] rs = (T[]) Array.newInstance(objectClass, result.size());
@@ -108,7 +114,7 @@ public class KiteJdbcTemplateImpl implements KiteJdbcTemplate {
 
             List<Object> namedParams = new ArrayList<>();
             PreparedStatementCreator psc = connection -> {
-                String sql = KiteUtils.merge(templateName, context);
+                String sql = merge(templateName, context);
                 LOG.debug("SQL: " + sql);
                 ParsedSql parsedSql = NamedParameterUtils.parseSqlStatement(sql);
                 List<SqlParameter> sqlParameters = NamedParameterUtils.buildSqlParameterList(parsedSql, sqlParameterSource);
@@ -214,7 +220,7 @@ public class KiteJdbcTemplateImpl implements KiteJdbcTemplate {
         context.put(variable);
         context.put("_count", true);
 
-        String sql = KiteUtils.merge(templateName, context);
+        String sql = merge(templateName, context);
         LOG.debug("SQL: " + sql);
         Long result = templateJdbcTemplate.queryForObject(sql, context.collectPreparedParams(), Long.class);
         return result != null ? result : 0L;
@@ -226,11 +232,16 @@ public class KiteJdbcTemplateImpl implements KiteJdbcTemplate {
     }
 
     @Override
+    public boolean isNullable() {
+        return this.nullable;
+    }
+
+    @Override
     public void execute(String templateName, Variable variableParams) throws DataException {
         LOG.debug("Execute: " + templateName + " with context: " + variableParams);
         KiteContext context = new KiteContextImpl(this);
         context.put("_execute", true);
-        String sql = KiteUtils.merge(templateName, context);
+        String sql = merge(templateName, context);
         LOG.debug("SQL: " + sql);
         templateJdbcTemplate.update(sql, context.collectPreparedParams());
     }
@@ -243,7 +254,7 @@ public class KiteJdbcTemplateImpl implements KiteJdbcTemplate {
         context.put(variable);
         context.put("_copy", true);
 
-        String sql = KiteUtils.merge(templateName, context);
+        String sql = merge(templateName, context);
         LOG.debug("SQL: " + sql);
 
         DataSource dataSource = this.getJdbcTemplate().getJdbcTemplate().getDataSource();
@@ -278,5 +289,9 @@ public class KiteJdbcTemplateImpl implements KiteJdbcTemplate {
         public PreparedStatementCreator getPreparedStatementCreator(String sql, SqlParameterSource paramSource) {
             return super.getPreparedStatementCreator(sql, paramSource);
         }
+    }
+
+    public String merge(String templateName, KiteContext context) throws DataException {
+        return KiteUtils.merge(templateName, context, this.nullable);
     }
 }

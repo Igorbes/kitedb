@@ -32,7 +32,7 @@ public class KiteUtils {
         return sqlParameterSource;
     }
 
-    public static String merge(String templatePath, KiteContext kiteContext) throws DataException {
+    public static String merge(String templatePath, KiteContext kiteContext, boolean nullable) throws DataException {
         try {
             VelocityContext velocityContext = new VelocityContext();
             velocityContext.put("k", kiteContext);
@@ -40,6 +40,7 @@ public class KiteUtils {
             Velocity.mergeTemplate(templatePath.toString(), CharEncoding.UTF_8, velocityContext, writer);
             writer.flush();
             String sql = writer.toString();
+            if(!nullable) return sql;
 
             RuntimeInstance ri = new RuntimeInstance();
             SimpleNode node = ri.parse(new StringReader(sql), templatePath.toString());

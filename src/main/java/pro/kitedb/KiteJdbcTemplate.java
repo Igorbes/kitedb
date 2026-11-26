@@ -12,4 +12,5 @@ public interface KiteJdbcTemplate extends
         ExecuteJdbcTemplate {
     void init();
     NamedParameterJdbcTemplate getJdbcTemplate();
+    boolean isNullable();
 }
